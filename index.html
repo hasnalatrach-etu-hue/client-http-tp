@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Client HTTP — TP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f6f5f1;
+    --surface: #ffffff;
+    --ink: #14161a;
+    --ink-muted: #5c616b;
+    --line: #e4e2db;
+    --accent: #0c6b58;
+    --accent-soft: #e6f2ee;
+    --danger: #b3321c;
+    --warn: #a8690a;
+    --ok: #0c6b58;
+    --info: #1f4e8a;
+    --radius: 10px;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+
+  .app {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  header.topbar {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 28px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  header.topbar h1 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 0;
+  }
+
+  header.topbar h1 .dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    margin-right: 10px;
+    transform: translateY(-2px);
+  }
+
+  header.topbar .sub {
+    color: var(--ink-muted);
+    font-size: 13px;
+    font-family: var(--mono);
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+
+  .card-title {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-muted);
+    margin: 0 0 14px;
+    font-family: var(--mono);
+  }
+
+  .req-row {
+    display: grid;
+    grid-template-columns: 120px 1fr auto;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .field {
+    font-family: var(--sans);
+    font-size: 14px;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0 14px;
+    height: 42px;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    width: 100%;
+  }
+
+  .field:focus {
+    border-color: var(--ink);
+    box-shadow: 0 0 0 3px rgba(20,22,26,0.08);
+  }
+
+  select.field {
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' stroke='%2314161a' stroke-width='1.5' fill='none' stroke-linecap='round'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 34px;
+    font-weight: 600;
+    font-family: var(--mono);
+  }
+
+  .btn {
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 600;
+    color: #fff;
+    background: var(--ink);
+    border: 1px solid var(--ink);
+    border-radius: 8px;
+    padding: 0 22px;
+    height: 42px;
+    cursor: pointer;
+    transition: transform 0.08s, background 0.15s;
+    white-space: nowrap;
+  }
+
+  .btn:hover { background: #2a2d33; }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .headers-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 18px 0 8px;
+  }
+
+  .headers-label .card-title { margin: 0; }
+
+  .btn-ghost {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 6px 12px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .btn-ghost:hover { background: var(--bg); }
+
+  .headers-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .header-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 42px;
+    gap: 8px;
+  }
+
+  .header-row .field { font-family: var(--mono); font-size: 13px; }
+
+  .btn-remove {
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    height: 42px;
+    cursor: pointer;
+    color: var(--ink-muted);
+    font-size: 20px;
+    line-height: 1;
+    transition: all 0.15s;
+  }
+  .btn-remove:hover {
+    color: var(--danger);
+    border-color: var(--danger);
+  }
+
+  .body-label { margin: 18px 0 8px; }
+
+  textarea.field {
+    height: auto;
+    min-height: 130px;
+    padding: 12px 14px;
+    font-family: var(--mono);
+    font-size: 13px;
+    resize: vertical;
+    line-height: 1.55;
+  }
+
+  .separator {
+    border: none;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    height: 3px;
+    margin: 24px 0;
+  }
+
+  .status-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-weight: 600;
+    font-size: 12px;
+    letter-spacing: 0.02em;
+  }
+
+  .status-badge.ok   { background: #e4f1ec; color: var(--ok); }
+  .status-badge.info { background: #e6edf7; color: var(--info); }
+  .status-badge.warn { background: #faf0db; color: var(--warn); }
+  .status-badge.err  { background: #f8e2dd; color: var(--danger); }
+  .status-badge.idle { background: var(--bg); color: var(--ink-muted); }
+
+  .status-meta { color: var(--ink-muted); }
+  .status-meta b { color: var(--ink); font-weight: 600; }
+
+  .tabs {
+    display: flex;
+    gap: 2px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 12px;
+  }
+
+  .tab {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-muted);
+    background: transparent;
+    border: none;
+    padding: 10px 14px;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: color 0.15s, border-color 0.15s;
+  }
+
+  .tab:hover { color: var(--ink); }
+  .tab.active { color: var(--ink); border-bottom-color: var(--accent); }
+
+  .tab-count {
+    display: inline-block;
+    background: var(--bg);
+    color: var(--ink-muted);
+    padding: 1px 7px;
+    border-radius: 10px;
+    font-size: 10px;
+    margin-left: 6px;
+  }
+  .tab.active .tab-count { background: var(--accent-soft); color: var(--accent); }
+
+  .pane { display: none; }
+  .pane.active { display: block; }
+
+  pre.code {
+    background: #0f1216;
+    color: #e6e8ec;
+    border-radius: 8px;
+    padding: 16px 18px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.65;
+    margin: 0;
+    min-height: 120px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .tok-key    { color: #7ecaa8; }
+  .tok-str    { color: #e6c06a; }
+  .tok-num    { color: #f08d7a; }
+  .tok-bool   { color: #9fb6ff; }
+  .tok-null   { color: #9fb6ff; }
+  .tok-punct  { color: #8a8f99; }
+
+  .headers-table {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .headers-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+    word-break: break-word;
+  }
+  .headers-table td:first-child {
+    font-weight: 600;
+    color: var(--ink);
+    width: 34%;
+  }
+  .headers-table td:last-child { color: var(--ink-muted); }
+  .headers-table tr:last-child td { border-bottom: none; }
+
+  .empty {
+    color: var(--ink-muted);
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 24px;
+    text-align: center;
+    background: var(--bg);
+    border-radius: 8px;
+  }
+
+  .spinner {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--line);
+    border-top-color: var(--ink);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    margin-right: 6px;
+    vertical-align: -2px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  footer {
+    margin-top: 32px;
+    text-align: center;
+    color: var(--ink-muted);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.05em;
+  }
+
+  @media (max-width: 640px) {
+    .req-row { grid-template-columns: 1fr; }
+    .req-row .btn { width: 100%; }
+    .header-row { grid-template-columns: 1fr 1fr; }
+    .header-row .btn-remove { grid-column: 1 / -1; height: 36px; }
+    header.topbar { flex-direction: column; align-items: flex-start; gap: 6px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <h1><span class="dot"></span>Client HTTP</h1>
+    <div class="sub">TP — Exercice 1</div>
+  </header>
+
+  <section class="card" aria-labelledby="req-title">
+    <h2 id="req-title" class="card-title">Requête</h2>
+
+    <div class="req-row">
+      <select id="method" class="field" aria-label="Méthode HTTP">
+        <option>GET</option>
+        <option>POST</option>
+        <option>PUT</option>
+        <option>PATCH</option>
+        <option>DELETE</option>
+        <option>HEAD</option>
+        <option>OPTIONS</option>
+      </select>
+      <input id="url" class="field" type="text"
+             placeholder="https://jsonplaceholder.typicode.com/posts/1"
+             value="https://jsonplaceholder.typicode.com/posts/1"
+             aria-label="URL" />
+      <button id="send" class="btn" type="button">Envoyer</button>
+    </div>
+
+    <div class="headers-label">
+      <h3 class="card-title">Headers</h3>
+      <button id="add-header" class="btn-ghost" type="button">+ Ajouter</button>
+    </div>
+    <div id="headers" class="headers-list"></div>
+
+    <div class="headers-label body-label">
+      <h3 class="card-title">Body</h3>
+    </div>
+    <textarea id="body" class="field" placeholder='{"title":"hello","body":"world","userId":1}' aria-label="Corps de la requête"></textarea>
+  </section>
+
+  <hr class="separator" />
+
+  <section class="card" aria-labelledby="res-title">
+    <h2 id="res-title" class="card-title">Réponse</h2>
+
+    <div class="status-line" id="status-line">
+      <span class="status-badge idle">En attente</span>
+      <span class="status-meta">Envoie une requête pour voir la réponse.</span>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-pane="body-pane" role="tab">Body</button>
+      <button class="tab" data-pane="headers-pane" role="tab">Headers <span id="hcount" class="tab-count">0</span></button>
+    </div>
+
+    <div id="body-pane" class="pane active">
+      <pre id="resp-body" class="code">—</pre>
+    </div>
+
+    <div id="headers-pane" class="pane">
+      <div id="resp-headers" class="empty">Aucun header.</div>
+    </div>
+  </section>
+
+  <footer>Fait avec fetch()</footer>
+</div>
+
+<script>
+const $method   = document.getElementById("method");
+const $url      = document.getElementById("url");
+const $send     = document.getElementById("send");
+const $addHdr   = document.getElementById("add-header");
+const $headers  = document.getElementById("headers");
+const $body     = document.getElementById("body");
+const $statusLn = document.getElementById("status-line");
+const $respBody = document.getElementById("resp-body");
+const $respHdrs = document.getElementById("resp-headers");
+const $hcount   = document.getElementById("hcount");
+
+function addHeaderRow(key = "", value = "") {
+  const row = document.createElement("div");
+  row.className = "header-row";
+  row.innerHTML = `
+    <input class="field hkey"   type="text" placeholder="Header key"   value="${escapeAttr(key)}">
+    <input class="field hvalue" type="text" placeholder="Header value" value="${escapeAttr(value)}">
+    <button class="btn-remove" type="button" title="Supprimer">×</button>
+  `;
+  row.querySelector(".btn-remove").addEventListener("click", () => row.remove());
+  $headers.appendChild(row);
+}
+
+function escapeAttr(s) {
+  return String(s).replace(/"/g, "&quot;").replace(/</g, "&lt;");
+}
+
+function escapeHtml(s) {
+  return String(s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+addHeaderRow("Content-Type", "application/json");
+$addHdr.addEventListener("click", () => addHeaderRow());
+
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    document.querySelectorAll(".pane").forEach(p => p.classList.remove("active"));
+    tab.classList.add("active");
+    document.getElementById(tab.dataset.pane).classList.add("active");
+  });
+});
+
+function collectHeaders() {
+  const obj = {};
+  document.querySelectorAll(".header-row").forEach(row => {
+    const k = row.querySelector(".hkey").value.trim();
+    const v = row.querySelector(".hvalue").value;
+    if (k) obj[k] = v;
+  });
+  return obj;
+}
+
+function statusClass(code) {
+  if (code >= 200 && code < 300) return "ok";
+  if (code >= 300 && code < 400) return "info";
+  if (code >= 400 && code < 500) return "warn";
+  if (code >= 500) return "err";
+  return "idle";
+}
+
+function prettyJSON(str) {
+  const esc = escapeHtml(str);
+  return esc.replace(
+    /("(\\u[a-fA-F0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(\.\d+)?([eE][+-]?\d+)?)/g,
+    (match) => {
+      let cls = "tok-num";
+      if (/^"/.test(match)) {
+        cls = /:$/.test(match) ? "tok-key" : "tok-str";
+      } else if (/true|false/.test(match)) {
+        cls = "tok-bool";
+      } else if (/null/.test(match)) {
+        cls = "tok-null";
+      }
+      return `<span class="${cls}">${match}</span>`;
+    }
+  ).replace(/([{}\[\],])/g, '<span class="tok-punct">$1</span>');
+}
+
+async function sendRequest() {
+  const method = $method.value;
+  const url    = $url.value.trim();
+  const hdrs   = collectHeaders();
+  const body   = $body.value;
+
+  if (!url) {
+    showError("URL manquante.", "Renseigne une URL avant d'envoyer.");
+    return;
+  }
+
+  $send.disabled = true;
+  $statusLn.innerHTML = `<span class="status-badge idle"><span class="spinner"></span>Envoi…</span>
+                         <span class="status-meta"><b>${method}</b> ${escapeHtml(url)}</span>`;
+  $respBody.textContent = "…";
+  $respHdrs.className = "empty";
+  $respHdrs.textContent = "…";
+
+  const options = { method, headers: hdrs };
+  const methodsWithBody = ["POST", "PUT", "PATCH", "DELETE"];
+  if (methodsWithBody.includes(method) && body.trim()) {
+    options.body = body;
+  }
+
+  const t0 = performance.now();
+
+  try {
+    const res = await fetch(url, options);
+    const ms  = Math.round(performance.now() - t0);
+
+    const cls = statusClass(res.status);
+    $statusLn.innerHTML = `
+      <span class="status-badge ${cls}">${res.status} ${escapeHtml(res.statusText || "")}</span>
+      <span class="status-meta"><b>${method}</b> ${escapeHtml(url)}</span>
+      <span class="status-meta">· ${ms} ms</span>
+    `;
+
+    const headerPairs = [];
+    res.headers.forEach((v, k) => headerPairs.push([k, v]));
+    $hcount.textContent = headerPairs.length;
+
+    if (headerPairs.length === 0) {
+      $respHdrs.className = "empty";
+      $respHdrs.textContent = "Aucun header.";
+    } else {
+      const rows = headerPairs
+        .map(([k, v]) => `<tr><td>${escapeHtml(k)}</td><td>${escapeHtml(v)}</td></tr>`)
+        .join("");
+      $respHdrs.className = "";
+      $respHdrs.innerHTML = `<table class="headers-table"><tbody>${rows}</tbody></table>`;
+    }
+
+    const raw = await res.text();
+    const contentType = (res.headers.get("content-type") || "").toLowerCase();
+
+    if (!raw) {
+      $respBody.textContent = "(corps vide)";
+    } else if (contentType.includes("application/json")) {
+      try {
+        const formatted = JSON.stringify(JSON.parse(raw), null, 2);
+        $respBody.innerHTML = prettyJSON(formatted);
+      } catch {
+        $respBody.textContent = raw;
+      }
+    } else {
+      $respBody.textContent = raw;
+    }
+
+  } catch (err) {
+    showError("Erreur réseau", err.message || String(err));
+  } finally {
+    $send.disabled = false;
+  }
+}
+
+function showError(title, detail) {
+  $statusLn.innerHTML = `
+    <span class="status-badge err">${escapeHtml(title)}</span>
+    <span class="status-meta">${escapeHtml(detail)}</span>
+  `;
+  $respBody.textContent = detail;
+  $respHdrs.className = "empty";
+  $respHdrs.textContent = "—";
+  $hcount.textContent = "0";
+}
+
+$send.addEventListener("click", sendRequest);
+$url.addEventListener("keydown", e => { if (e.key === "Enter") sendRequest(); });
+</script>
+</body>
+</html>
